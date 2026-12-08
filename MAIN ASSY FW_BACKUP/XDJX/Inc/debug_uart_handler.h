@@ -229,6 +229,12 @@
 				HAL_Delay(3);	
 				}
 			}
+		else if(dbg_urx_buf[0]==0x10 && dbg_urx_buf[1]==0x00)					//Dubug measure
+			{			
+			sprintf((char*)U_TX_DATA, "% 5lu ticks %01lu.%01lu uS % 3lu \n\r", duration_cycles, duration_cycles/480, (duration_cycles/48)%10,  (100*duration_cycles)/10892);
+			U_TX_DATA[22] = 0x25; //%	
+			UART_TX(&huart4, U_TX_DATA, 25, 5);
+			}
 		dbg_new_data = 0;	
 		};
 	

@@ -46,8 +46,10 @@
 				HAL_GPIO_WritePin(GPIOA, LED_LOAD1_Pin|LED_LOAD0_Pin|LED_ENC_Pin, GPIO_PIN_RESET);
 				HAL_GPIO_WritePin(GPIOH, P8EN_Pin, GPIO_PIN_RESET);	
 
-				HAL_Delay(1000);		
-					
+				HAL_Delay(700);		
+				spk_on = 0;	
+				HAL_GPIO_WritePin(AMP_EN_GPIO_Port, AMP_EN_Pin, GPIO_PIN_RESET);		
+
 				lock_control[dkA] = 1;		
 				pitch[dkA] = 0;	
 				play_enable[dkA] = 0;					
@@ -109,14 +111,22 @@
 				HAL_Delay(1000);
 				UART_TX(&huart7, U_TX_DATA, 2, 5);						
 				}
+			else if(pm_urx_buf[1]==0xFE)			//button pressed
+				{	
+				
+				}
+			else if(pm_urx_buf[1]==0xFD)			//button unpressed
+				{	
+				
+				}			
+			else if((pm_urx_buf[1]>0x80) && (pm_urx_buf[1]<0xFC))			//firmware version
+				{	
+				pm_fw_ver = pm_urx_buf[1]&0x7F;
+				}	
 			}	
-		else
-			{
-			//firmware	
-			}			
 //		sprintf((char*)&U_TX_DATA[0], "PM: ");
-//		sprintf((char*)&U_TX_DATA[4], "%04lu\n\r", pm_urx_buf[1]);	
-//		UART_TX(&huart4, U_TX_DATA, 10, 5);		
+//		sprintf((char*)&U_TX_DATA[4], "%03lu\n\r", pm_urx_buf[1]);	
+//		UART_TX(&huart4, U_TX_DATA, 9, 5);
 		pm_new_data = 0;		
 		};
 

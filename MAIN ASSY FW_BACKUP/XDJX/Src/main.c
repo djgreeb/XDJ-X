@@ -381,7 +381,43 @@
 //	- Static waveforms 2-layers now
 //	- find PWV5 pointer in *.EXT file
 //	ver. 1.89
-//	- added parcing PWV5
+//	- added parcing PWV4
+//	ver. 1.92
+//	-	Rekordbox database parser ver. 0.55
+//	-	static waveforms 2-layers improved
+//	- adaptive code from Pioneer waveform changer utility	added
+//	ver. 1.93
+//	- minor GUI bugs fixed
+//	ver. 1.94
+//	- speaker on/off added in utility
+//	ver. 1.97
+//	- SEEK_AUDIOFRAME func. bug fixed
+//	- JOG SEEK added
+//	-	HOT CUEs call added
+//	ver. 1.98
+//	- memory control indicator added
+//	ver. 1.99
+//	- audio high filter and interpolation coeff is changed
+//	ver. 2.00
+//	- memory circle indicator improved 
+//	ver. 2.01
+//	- freq. mixer assy sender added
+//	ver. 2.02
+//	- minor bug fixed
+//	ver. 2.03
+//	- startup uart request mixer and pm added
+//	- minor bug fixed
+//	ver. 2.05
+//	-	audio handler: FIR replacing to IIR
+//	-	audio handler: optimization prc
+//	ver. 2.07
+//	- debug counter added
+//	- int_reload_parameter_realtime: parameters added
+//	-	check_key_matches added
+//	ver. 2.09
+//	-	check_key_matches improved
+//	-	keymatch filtering in playlist and taglist added
+//
 //
 //
 //
@@ -411,7 +447,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-char FIRMWARE_VERSION[] = "1.89";	
+static char FIRMWARE_VERSION[4] = "2.09";	
 #define DEBUG_UART_EN				//sending work status to uart
 
 #include "stdio.h"
@@ -537,13 +573,12 @@ int main(void)
 	BSP_SD_Init();
 	USART1->CR1 |= USART_CR1_RXNEIE_RXFNEIE; //interrupt ON for a RX enable	
 	USART1->CR1 |= USART_CR1_PEIE;
-	UART4->CR1 |= USART_CR1_RXNEIE_RXFNEIE; //interrupt ON for a RX enable	
+	UART4->CR1 |= USART_CR1_RXNEIE_RXFNEIE;  //interrupt ON for a RX enable	
 	UART4->CR1 |= USART_CR1_PEIE;
-	UART7->CR1 |= USART_CR1_RXNEIE_RXFNEIE; //interrupt ON for a RX enable	
+	UART7->CR1 |= USART_CR1_RXNEIE_RXFNEIE;  //interrupt ON for a RX enable	
 	UART7->CR1 |= USART_CR1_PEIE;	
 	
 	HAL_TIM_PWM_Start(&htim8, TIM_CHANNEL_1);	
-
 	HAL_SAI_Transmit_IT(&hsai_BlockA1, (uint8_t*)&deckout[dkA][0], 2);
 	HAL_SAI_Transmit_IT(&hsai_BlockB1, (uint8_t*)&deckout[dkB][0], 2);
 
@@ -566,7 +601,7 @@ int main(void)
 			HAL_Delay(50);		
 			}
 		}
-	sprintf((char*)U_TX_DATA, "SDRAM speed test: %01lu ms\n\r", HAL_GetTick() - i);	
+	sprintf((char*)U_TX_DATA, "SDRAM speed test: %05lu ms\n\r", HAL_GetTick() - i);	
 	UART_TX(&huart4, U_TX_DATA, 28, 5);		
 	#endif
 	
@@ -639,21 +674,7 @@ int main(void)
 	HAL_TIM_Base_Start_IT(&htim2);									//start deck transfer timer
 	HAL_GPIO_WritePin(GPIOH, P8EN_Pin, GPIO_PIN_SET);	
 	HAL_Delay(1300);						//need decrees delay in deck assy. spi dma not starting?
-//	U_TX_DATA[0] = 0x94;			//setting headphones cue type (pre EQ or post EQ)
-//	U_TX_DATA[1] = 0xA3;
-//	U_TX_DATA[2] =  UT_SET[18];
-//	UART_TX(&huart1, U_TX_DATA, 3, 5);		
-//	HAL_Delay(200);	
-//	U_TX_DATA[0] = 0x93;			//setting fader curve type
-//	U_TX_DATA[1] = 0xB1;
-//	U_TX_DATA[2] =  UT_SET[15];
-//	UART_TX(&huart1, U_TX_DATA, 3, 5);		
-//	HAL_Delay(200);	
-//	U_TX_DATA[0] = 0x92;			//mixer EQ type
-//	U_TX_DATA[1] = UT_SET[16];
-//	U_TX_DATA[2] =  UT_SET[17];
-//	UART_TX(&huart1, U_TX_DATA, 3, 5);	
-//	HAL_Delay(200);
+	timestamp_start = HAL_GetTick();			//A reference point in time for triggering initialization in the mixer
 	TIM8->CCR1 = LCDPWM_MAP[UT_SET[13]];			//LCD
 	HAL_GPIO_WritePin(BACKLIGHT_EN_GPIO_Port, BACKLIGHT_EN_Pin, GPIO_PIN_SET);	
 	DrawLOGO();	
@@ -679,31 +700,6 @@ int main(void)
 		UART_TX(&huart4, U_TX_DATA, 15, 5);	
 		#endif	
 		GET_SD_INFO();
-						
-//		res = f_open(&file[dkA], path_pic, FA_READ);
-//		if (res != FR_OK)
-//			{
-//			#if defined(DEBUG_UART_EN)		
-//			sprintf((char*)U_TX_DATA, "Picture not opened\n\r");	
-//			UART_TX(&huart4, U_TX_DATA, 20, 5);	
-//			#endif	
-//			}		
-//		else
-//			{
-//			#if defined(DEBUG_UART_EN)		
-//			sprintf((char*)U_TX_DATA, "Picture file open\n\r", i);	
-//			UART_TX(&huart4, U_TX_DATA, 19, 5);	
-//			#endif		
-//			HAL_Delay(500);
-//			f_lseek(&file[dkA], 54);			
-//			f_read(&file[dkA], fbuf, 223680, &nbytes);	
-//							
-//			for(i=0;i<111840;i++)	
-//				{	
-//				fbuf[i]|=0x8000;
-//				}		
-//			f_close(&file[dkA]);	
-//			}	
 		}
 			
 	TOTAL_TRACKS = DATABASE_PARSER();
@@ -742,8 +738,8 @@ int main(void)
 	else
 		{
 		#if defined(DEBUG_UART_EN)		
-		sprintf((char*)U_TX_DATA, "Rekordbox database have a %03lu tracks\n\r", TOTAL_TRACKS);	
-		UART_TX(&huart4, U_TX_DATA, 38, 5);	
+		sprintf((char*)U_TX_DATA, "Rekordbox database have a %04lu tracks\n\r", TOTAL_TRACKS);	
+		UART_TX(&huart4, U_TX_DATA, 39, 5);	
 		#endif
 		SD_STATUS = SD_MOUNTED;	
 		}		
@@ -771,7 +767,7 @@ int main(void)
 	DrawStaticWFM(dkA, 205);	//not loaded	
 	DrawStaticWFM(dkB, 205);	//not loaded	
 	DrawKey(dkA, 0, 0);	
-	DrawKey(dkB, 0, 1);	
+	DrawKey(dkB, 0, 0);	
 		
 	j = 0;
 				
@@ -791,11 +787,6 @@ int main(void)
 	UART_TX(&huart4, U_TX_DATA, 6, 5);	
 	#endif		
 		
-//	U_TX_DATA[0] = 0x91;			//firmware version request
-//	U_TX_DATA[1] = 0x60;
-//	U_TX_DATA[2] = 0x31;
-//	UART_TX(&huart1, U_TX_DATA, 3, 5);	
-
 	for(j=0;j<8;j++)
 		{
 		deckTbuf[j][1] = HCUEdisableCOLOR[0];
@@ -805,8 +796,11 @@ int main(void)
 		deckTbuf[j][10] = HCUEdisableCOLOR[1];
 		deckTbuf[j][11] = HCUEdisableCOLOR[2];
 		}	
-	
-	PART_CODE = 0;	
+
+	PART_CODE = 0;
+
+	CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk; //Dubug init trace block
+	DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;             //Start counter		
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -955,7 +949,6 @@ int main(void)
 				
 	if(PART_CODE==0)
 		{
-		//TOUCH_SCREEN_HANDLER();
 		if(batt_need_update>0)
 			{
 			if(batt_need_update&0x0F)
@@ -968,6 +961,52 @@ int main(void)
 				}				
 			batt_need_update = 0;	
 			}
+		if(startup_mixer_init<5)
+			{
+			if((HAL_GetTick()-timestamp_start)>4500 && startup_mixer_init==0)
+				{
+				U_TX_DATA[0] = 0x94;			//setting headphones cue type (pre EQ or post EQ)
+				U_TX_DATA[1] = 0xA3;
+				U_TX_DATA[2] =  UT_SET[18];
+				UART_TX(&huart1, U_TX_DATA, 3, 5);	
+				timestamp_start = HAL_GetTick();	
+				startup_mixer_init = 1;	
+				}
+			else if((HAL_GetTick()-timestamp_start)>1000 && startup_mixer_init==1)
+				{
+				U_TX_DATA[0] = 0x93;			//setting fader curve type
+				U_TX_DATA[1] = 0xB1;
+				U_TX_DATA[2] =  UT_SET[15];
+				UART_TX(&huart1, U_TX_DATA, 3, 5);		
+				timestamp_start = HAL_GetTick();	
+				startup_mixer_init = 2;	
+				}
+			else if((HAL_GetTick()-timestamp_start)>1000 && startup_mixer_init==2)
+				{
+				U_TX_DATA[0] = 0x92;			//mixer EQ type
+				U_TX_DATA[1] = UT_SET[16];
+				U_TX_DATA[2] =  UT_SET[17];
+				UART_TX(&huart1, U_TX_DATA, 3, 5);	
+				timestamp_start = HAL_GetTick();	
+				startup_mixer_init = 3;	
+				}				
+			else if((HAL_GetTick()-timestamp_start)>1000 && startup_mixer_init==3)
+				{
+				U_TX_DATA[0] = 0x91;			//firmware version request
+				U_TX_DATA[1] = 0x60;
+				U_TX_DATA[2] = 0x31;
+				UART_TX(&huart1, U_TX_DATA, 3, 5);			
+				timestamp_start = HAL_GetTick();	
+				startup_mixer_init = 4;	
+				}
+			else if((HAL_GetTick()-timestamp_start)>500 && startup_mixer_init==4)
+				{
+				U_TX_DATA[0] = 0xA1;	
+				U_TX_DATA[1] = 0x01;	
+				UART_TX(&huart7, U_TX_DATA, 2, 5);
+				startup_mixer_init = 10;	
+				}	
+			}			
 		PART_CODE = 1;	
 		}	
 	else if(PART_CODE==1)
@@ -1185,7 +1224,8 @@ int main(void)
 					{
 					if(UT_EEMAP[UCurrentCursorPosition+CurrentUPosition-1]==0xFE)		//speaker
 						{	
-						HAL_GPIO_WritePin(AMP_EN_GPIO_Port, AMP_EN_Pin, GPIO_PIN_SET);
+						spk_on = 1;	
+						HAL_GPIO_WritePin(AMP_EN_GPIO_Port, AMP_EN_Pin, GPIO_PIN_SET);		
 						int_U_REDRAW_ONE_LINE();
 						}
 					else
@@ -1247,7 +1287,8 @@ int main(void)
 					{				
 					if(UT_EEMAP[UCurrentCursorPosition+CurrentUPosition-1]==0xFE)		//speaker
 						{
-						HAL_GPIO_WritePin(AMP_EN_GPIO_Port, AMP_EN_Pin, GPIO_PIN_SET);	
+						spk_on = 0;	
+						HAL_GPIO_WritePin(AMP_EN_GPIO_Port, AMP_EN_Pin, GPIO_PIN_RESET);	
 						int_U_REDRAW_ONE_LINE();	
 						}
 					else
@@ -1271,16 +1312,13 @@ int main(void)
 				KEY_ENC_tim	= HAL_GetTick();
 				if(dSHOW==WAVEFORM)
 					{
-					if(dSHOW!=BROWSER && dSHOW!=BROWSER_INFO)
+					if(BROWSE_LEVEL==0 && BROWSER_INFO_enable==0)
 						{
-						if(BROWSE_LEVEL==0 && BROWSER_INFO_enable==0)
-							{
-							SwitchInformationLayer(BROWSER);	
-							}
-						else
-							{
-							SwitchInformationLayer(BROWSER_INFO);	
-							}
+						SwitchInformationLayer(BROWSER);	
+						}
+					else
+						{
+						SwitchInformationLayer(BROWSER_INFO);	
 						}
 					}
 				else if((dSHOW==BROWSER || dSHOW==BROWSER_INFO) && BROWSE_LEVEL>0)
@@ -1314,6 +1352,13 @@ int main(void)
 						{
 						edit_parameter = 0;		
 						SwitchInformationLayer(UTILITY);
+						if(UCurrentCursorPosition+CurrentUPosition==21 || UCurrentCursorPosition+CurrentUPosition==22)		//send freq in mixer assy
+							{	
+							U_TX_DATA[0] = 0x92;		
+							U_TX_DATA[1] = UT_SET[16];
+							U_TX_DATA[2] = UT_SET[17];
+							UART_TX(&huart1, U_TX_DATA, 3, 2);				
+							}
 						}
 					}	
 				}	
@@ -1631,28 +1676,6 @@ int main(void)
 		else if(((GPIOH->IDR&0x00000008)!=0) && KEY_BACK_pressed==1)	
 			{	
 			KEY_BACK_pressed = 0;	
-			}		
-			
-	
-		if(need_seek[dkA]==1)
-			{
-			SEEK_AUDIOFRAME(dkA, 44100*30);
-			need_seek[dkA] = 0;	
-			}			
-		else if(need_seek[dkA]==2)
-			{
-			SEEK_AUDIOFRAME(dkA, 44100*90);		
-			need_seek[dkA] = 0;	
-			}
-		else if(need_seek[dkB]==1)
-			{
-			SEEK_AUDIOFRAME(dkB, 44100*120);		
-			need_seek[dkB] = 0;	
-			}			
-		else if(need_seek[dkB]==2)
-			{
-			SEEK_AUDIOFRAME(dkB, 44100*15);		
-			need_seek[dkB] = 0;	
 			}		
 		PART_CODE = 0;	
 		}

@@ -93,14 +93,7 @@ void NMI_Handler(void)
 void HardFault_Handler(void)
 {
   /* USER CODE BEGIN HardFault_IRQn 0 */
-	
-	extern char U_TX_DATA[64];	
-	
-	sprintf((char*)U_TX_DATA, "HardFault\n\r");	
-	UART_TX(&huart4, U_TX_DATA, 11, 5);		
-	HAL_Delay(1000);
-	
-	
+		
   /* USER CODE END HardFault_IRQn 0 */
   while (1)
   {

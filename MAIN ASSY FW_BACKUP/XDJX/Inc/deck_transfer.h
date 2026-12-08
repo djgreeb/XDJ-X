@@ -14,6 +14,8 @@ uint8_t CheckRXAcrc(void);
 uint8_t CheckRXBcrc(void);
 void SET_JOG_COLOR(uint8_t dk, uint32_t col);
 void CalcTXCRC(uint8_t txp);
+void PADSA(uint8_t pd);
+void PADSB(uint8_t pd);
 
 
 //////////////////////////////////////////////////////////
@@ -41,7 +43,36 @@ void TIM2_IRQHandler(void)
 				
 	if(timer_time<48)
 		{
-		timer_time++;	
+		timer_time++;
+		if(timer_time==24)
+			{
+			if(LOOP_LEDS_BLINK%4==0)	
+				{
+				if(mem_indicator&0x01)
+					{
+					deckTbuf[5][0]|=0x08;			//MEMr	
+					mem_indicator&=0xFE;
+					}
+				if(mem_indicator&0x02)
+					{
+					deckTbuf[5][8]|=0x08;		//MEMr	
+					mem_indicator&=0xFD;
+					}
+				}
+			else if(LOOP_LEDS_BLINK%4==2)
+				{
+				if((track_play_now[dkA]!=0) && (((end_adata[dkA]-start_adata[dkA])<52) || ((play_adr[dkA]>>13)<start_adata[dkA]) || ((play_adr[dkA]>>13)>end_adata[dkA])))		//mem indicator
+					{
+					deckTbuf[5][0]&=0xF7;			//MEMr	
+					mem_indicator|=0x01;	
+					}					
+				if((track_play_now[dkB]!=0) && (((end_adata[dkB]-start_adata[dkB])<52) || ((play_adr[dkB]>>13)<start_adata[dkB]) || ((play_adr[dkB]>>13)>end_adata[dkB])))		//mem indicator
+					{
+					deckTbuf[5][8]&=0xF7;			//MEMr
+					mem_indicator|=0x02;						
+					}	
+				}
+			}	
 		}
 	else
 		{
@@ -68,9 +99,9 @@ void TIM2_IRQHandler(void)
 					deckTbuf[2][0]&=0xEF;	
 					}
 				loop_act_gui[dkA] = 0;	
-				loopmode_need_update[dkA] = 1;			
+				loopmode_need_update[dkA] = 1;
 				}
-			}
+			}			
 		/// deck B ///		
 		if(loop_active[dkB] && (track_play_now[dkB]!=0))
 			{
@@ -371,10 +402,64 @@ void SET_JOG_COLOR(uint8_t dk, uint32_t col)
 	};	
 	
 	
-	
-	
+////////////////////////////////////////////////////////
+//
+//
+//	
+void PADSA(uint8_t pd)
+	{	
+	if(lock_control[dkA]==0)	
+		{	
+		if(HCUE_adr[dkA][0][pd]!=0xFFFF)
+			{
+			seek_pos[dkA]	= 294*HCUE_adr[dkA][0][pd];
+			need_seek[dkA] = 3;
+			}
+		if(play_enable[dkA]==0)
+			{
+			change_speed[dkA] = NO_CHANGE;	
+			play_enable[dkA] = 1;
+			//change masterdeck	
+			if(play_enable[dkB]==0 && masterdeck!=dkA)
+				{
+				masterdeck = dkA;
+				tempo_need_update[dkA] = 2;
+				tempo_need_update[dkB] = 2;	
+				}		
+			}	
+		}
+	return;	
+	};	
 
 	
+////////////////////////////////////////////////////////
+//
+//
+//	
+void PADSB(uint8_t pd)
+	{
+	if(lock_control[dkB]==0)	
+		{	
+		if(HCUE_adr[dkB][0][pd]!=0xFFFF)
+			{
+			seek_pos[dkB]	= 294*HCUE_adr[dkB][0][pd];
+			need_seek[dkB] = 3;
+			}
+		if(play_enable[dkB]==0)
+			{
+			change_speed[dkB] = NO_CHANGE;	
+			play_enable[dkB] = 1;
+			//change masterdeck	
+			if(play_enable[dkA]==0 && masterdeck!=dkB)
+				{
+				masterdeck = dkB;
+				tempo_need_update[dkA] = 2;
+				tempo_need_update[dkB] = 2;	
+				}	
+			}	
+		}
+	return;	
+	};		
 	
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
