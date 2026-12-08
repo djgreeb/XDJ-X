@@ -11,9 +11,9 @@ The XDJ-X has such advantages as an optical crossfader, a Bluetooth transmitter 
 
 And the most important advantage for me: my source code, scheme, printed circuit board. This will allow adding and testing ideas, algorithms of effects, gui, which in the future will be presented in new models of dj equipment from large companies.
 
-![XDJX](https://github.com/user-attachments/assets/0a40abb4-7f6c-49ac-aa90-c512013764d2)
-
 <img width="480" height="233" alt="SCREEN" src="https://github.com/user-attachments/assets/a8014658-348e-4f85-8e11-162bbbd36a84" />
+
+![XDJX](https://github.com/user-attachments/assets/0a40abb4-7f6c-49ac-aa90-c512013764d2)
 
 ![xdj-x3](https://github.com/user-attachments/assets/7357a49d-29d7-436a-b6e0-6af250d46f76)
 
