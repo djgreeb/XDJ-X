@@ -13,7 +13,7 @@ And the most important advantage for me: my source code, scheme, printed circuit
 
 ![XDJX](https://github.com/user-attachments/assets/0a40abb4-7f6c-49ac-aa90-c512013764d2)
 
-[SCREEN_780.bmp](https://github.com/user-attachments/files/36048170/SCREEN_780.bmp)
+<img width="480" height="233" alt="SCREEN" src="https://github.com/user-attachments/assets/a8014658-348e-4f85-8e11-162bbbd36a84" />
 
 ![xdj-x3](https://github.com/user-attachments/assets/7357a49d-29d7-436a-b6e0-6af250d46f76)
 
