@@ -46,7 +46,26 @@ static const uint16_t icon_bt[23] =  {0x0FE0, 0x1FF0, 0x3FF8, 0x7DFC, 0xFCFE,
 																			0xF03E, 0xF87E, 0xF03E, 0xE01E, 0xC48E,
 																			0xEC8E, 0xFC1E, 0xFC3E, 0xFCFE, 0x7DFC,
 																			0x3FF8, 0x1FF0, 0x0FE0 };
-																					 
+			
+
+
+
+/////////////////////////////////////////////////////////////////////////////////////////////////
+//
+//
+void TFT_DrawMS(uint16_t color)
+	{
+	uint8_t i;	
+	for(i=0;i<136;i++)	//MS
+		{
+		if((icon_ms[i/8]<<(i%8))&0x80)
+			{
+			TFT_DrawPixel(95+(i/8), 119+i%8, color);	
+			}			
+		}	
+	};
+
+	
 /////////////////////////////////////////////////////////////////////////////////////////////////
 //
 //
@@ -131,18 +150,14 @@ void TFT_DRAW_STATIC(void)
 			TFT_DrawPixel(95+(i/8), 90+i%8, TFT_WHITE);	
 			}			
 		}		
-	for(i=0;i<136;i++)	//MS
-		{
-		if((icon_ms[i/8]<<(i%8))&0x80)
-			{
-			TFT_DrawPixel(95+(i/8), 119+i%8, TFT_WHITE);	
-			}			
-		}			
+				
+	TFT_DrawMS(TFT_WHITE);   //MS
+		
 	for(i=0;i<208;i++)	//AUTO
 		{
 		if((icon_auto[i/8]<<(i%8))&0x80)
 			{
-			TFT_DrawPixel(95+(i/8), 77+i%8, TFT_RED);	
+			TFT_DrawPixel(4+(i/8), 77+i%8, TFT_RED);		//x = 95
 			}			
 		}			
 		
@@ -347,31 +362,127 @@ void TFT_DRAW_BT(uint8_t enb)
 
 	
 /////////////////////////////////////////////////////////////////////////////////////////////////
-//
-// //0 - 1/16 1 - 1/8 ...
+//	[0..8]
+//	0:1/16 1:1/8 2:1/4 3:1/2 4:3/4 5:1/1 6:2/1 7:4/1 8:8/1
 //
 //
 void TFT_DRAW_RNGDIV(uint8_t stp)
 	{	
+	if(stp>8)
+		{
+		return;	
+		}	
 	if(prev_rngdiv==stp)
 		{
 		return;	
-		}		
-	if(prev_rngdiv<8 && prev_rngdiv>0)
+		}				
+	if(prev_rngdiv<9 && prev_rngdiv>1)
 		{
-		TFT_FillRect(19*(prev_rngdiv-1), 134, 13+19*(prev_rngdiv-1), 143, TFT_VFDOFF);		
+		TFT_FillRect(19*(prev_rngdiv-2), 134, 13+19*(prev_rngdiv-2), 143, TFT_VFDOFF);		
 		}
-	if(stp<8 && stp>0)
+	else if(prev_rngdiv<2)
+		{
+		TFT_FillRect(0, 134, 13, 143, TFT_VFDOFF);		
+		}		
+	if(stp<9 && stp>1)
 		{	
-		TFT_FillRect(19*(stp-1), 134, 13+19*(stp-1), 143, TFT_RED);
+		TFT_FillRect(19*(stp-2), 134, 13+19*(stp-2), 143, TFT_RED);
 		}
+	else if(stp==1)
+		{	
+		TFT_DrawHLine(4, 134, 10, TFT_RED);	
+		TFT_DrawHLine(3, 135, 10, TFT_RED);	
+		TFT_DrawHLine(2, 136, 10, TFT_RED);	
+		TFT_DrawHLine(1, 137, 10, TFT_RED);	
+		TFT_DrawHLine(0, 138, 10, TFT_RED);	
+		TFT_DrawHLine(0, 139, 10, TFT_RED);	
+		TFT_DrawHLine(1, 140, 10, TFT_RED);	
+		TFT_DrawHLine(2, 141, 10, TFT_RED);	
+		TFT_DrawHLine(3, 142, 10, TFT_RED);	
+		TFT_DrawHLine(4, 143, 10, TFT_RED);			
+		}		
 	else if(stp==0)
 		{	
-		TFT_FillRect(0, 134, 13, 143, TFT_YELLOW);		//cnange  YELLOW to triangle
-		}		
+		TFT_DrawHLine(4, 134, 4, TFT_RED);	
+		TFT_DrawHLine(3, 135, 4, TFT_RED);	
+		TFT_DrawHLine(2, 136, 4, TFT_RED);	
+		TFT_DrawHLine(1, 137, 4, TFT_RED);	
+		TFT_DrawHLine(0, 138, 4, TFT_RED);	
+		TFT_DrawHLine(0, 139, 4, TFT_RED);	
+		TFT_DrawHLine(1, 140, 4, TFT_RED);	
+		TFT_DrawHLine(2, 141, 4, TFT_RED);	
+		TFT_DrawHLine(3, 142, 4, TFT_RED);	
+		TFT_DrawHLine(4, 143, 4, TFT_RED);	
+		TFT_DrawHLine(10, 134, 4, TFT_RED);	
+		TFT_DrawHLine(9, 135, 4, TFT_RED);	
+		TFT_DrawHLine(8, 136, 4, TFT_RED);	
+		TFT_DrawHLine(7, 137, 4, TFT_RED);	
+		TFT_DrawHLine(6, 138, 4, TFT_RED);	
+		TFT_DrawHLine(6, 139, 4, TFT_RED);	
+		TFT_DrawHLine(7, 140, 4, TFT_RED);	
+		TFT_DrawHLine(8, 141, 4, TFT_RED);	
+		TFT_DrawHLine(9, 142, 4, TFT_RED);	
+		TFT_DrawHLine(10, 143, 4, TFT_RED);	
+		}
 	prev_rngdiv = stp;
 	};
 	
+	
+/////////////////////////////////////////////////////////////////////////////////////////////////
+//	[0..8]
+//	0:1/16 1:1/8 2:1/4 3:1/2 4:3/4 5:1/1 6:2/1 7:4/1 8:8/1
+//
+//
+void TFT_DRAW_BEATDIV(uint8_t stp)
+	{		
+	if(stp>8)
+		{
+		return;	
+		}		
+	TFT_SetTextColor(TFT_WHITE);
+	TFT_SetFont(&FontVFD);	
+	if(stp==0)
+		{
+		sprintf((char*)STR_BUFF, "1/16");			
+		}
+	else if(stp==1)
+		{
+		sprintf((char*)STR_BUFF, " 1/8");			
+		}
+	else if(stp==2)
+		{
+		sprintf((char*)STR_BUFF, " 1/4");		
+		}		
+	else if(stp==3)
+		{
+		sprintf((char*)STR_BUFF, " 1/2");		
+		}			
+	else if(stp==4)
+		{
+		sprintf((char*)STR_BUFF, " 3/4");		
+		}	
+	else if(stp==5)
+		{
+		sprintf((char*)STR_BUFF, " 1/1");			
+		}	
+	else if(stp==6)
+		{
+		sprintf((char*)STR_BUFF, " 2/1");			
+		}			
+	else if(stp==7)
+		{
+		sprintf((char*)STR_BUFF, " 4/1");		
+		}			
+	else if(stp==8)
+		{
+		sprintf((char*)STR_BUFF, " 8/1");		
+		}
+	TFT_String(19, 106, STR_BUFF);	
+
+	dSHOW = BEATDIV;
+	TFT_DrawMS(TFT_BLACK);   //MS	
+	tim_show_beatdiv = HAL_GetTick();
+	};
 	
 	
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

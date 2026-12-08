@@ -53,6 +53,16 @@ uint16_t BPM_link = 0;				//BPM*100
 uint16_t prev_BPM_link = 0;		//BPM*100
 uint8_t prev_rngdiv = 0xFF;		//for gui func
 uint8_t need_draw_ms = 0;
+#define MSDISPL		0
+#define BEATDIV		1
+uint8_t dSHOW = MSDISPL;
+uint32_t tim_show_beatdiv;
+
+/* ENCODER ---------------------------------------------------------*/
+uint16_t encd_prev = 32768;
+uint16_t encd;
+uint8_t enc_cnt = 0;
+
 
 /* BUTTONS ---------------------------------------------------------*/
 #define MUX_ADDR0		GPIOC->BSRR = 0x00070000	//000	
@@ -86,7 +96,6 @@ uint8_t CUE1_prsd = 0;
 uint8_t CUE2_prsd = 0;
 uint8_t BT_bBUTT_prsd = 0; 
 uint8_t need_beat_change = 0;   //1++; 2--
-
 
 const static uint8_t CFXmask[8] = {0xFE, 0xFD, 0xFB, 0xF7, 0xEF, 0xDF, 0xBF, 0x7F};
 uint8_t CFXON = 0;				//0 - disable, 1...8 - run effect
@@ -165,8 +174,12 @@ uint8_t divdr;
 uint8_t lay = 0;
 uint8_t STR_BUFF[64] = {0};
 
-uint8_t B = 0;
+uint8_t Bn = 0;
+uint8_t Bn_prev = 0xFF;
 uint8_t last_bit_time = 0xFF;
+
+#define TEST_L  GPIOA->BSRR = 0x00010000
+#define TEST_H  GPIOA->BSRR = 0x00000001
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 								

@@ -141,6 +141,19 @@ void TFT_DrawLine(uint16_t color, uint8_t x1, uint8_t y1,
     }
   }
 }
+
+
+//------------------------------------------------------------------
+void TFT_DrawHLine(uint8_t x, uint8_t y, uint8_t len, uint16_t color)
+	{
+	uint8_t l;		
+	for(l=0;l<len;l++)
+		{
+    TFT_DrawPixel(x+l, y,color);
+		}
+	}
+
+
 //-------------------------------------------------------------------
 void TFT_DrawRect(uint16_t color, uint8_t x1, uint8_t y1,
 											uint8_t x2, uint8_t y2)
@@ -293,7 +306,6 @@ void TFT_String(uint8_t x,uint8_t y, char *str)
 			TFT_DrawChar(x,y,str[0]);
 			x+=lcdprop.pFont->Width;	
 			}
-
     (void)*str++;
   }
 }
@@ -381,27 +393,21 @@ void TFT_ini(uint16_t w_size, uint16_t h_size)
 //  TFT_SendCommand(0xC7);
 //  TFT_WriteData(data, 1);
 	
-	
 	//Memory Acsess Control
   data[0] = 0x08;				//0x48
   TFT_SendCommand(0x36);
   TFT_WriteData(data, 1);
-	
-	
-	
-	
+
   //Pixel Format Set
   data[0] = 0x05;//16bit  
   TFT_SendCommand(0x3A);
   TFT_WriteData(data, 1);
-	
 	
   //Frame Rratio Control, Standard RGB Color
   data[0] = 0x00;					//0x00
   data[1] = 0x10;					//0x18
   TFT_SendCommand(0xB1);
   TFT_WriteData(data, 2);
-	
 	
   //Display Function Control
   data[0] = 0x08;
@@ -415,7 +421,6 @@ void TFT_ini(uint16_t w_size, uint16_t h_size)
 //  data[0] = 0x00;//не включаем
 //  TFT_SendCommand(0xF2);
 //  TFT_WriteData(data, 1);
-	
 	
   //Gamma set
   data[0] = 0x01;//Gamma Curve (G2.2) (Кривая цветовой гаммы)

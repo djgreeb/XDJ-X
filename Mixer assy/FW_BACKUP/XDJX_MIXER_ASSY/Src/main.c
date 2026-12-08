@@ -191,6 +191,24 @@
 //	ver. 0.63
 //	-	GUI fix
 //	-	BFX FLANGER first code
+//	ver. 0.67
+//	- Added a soft reset when SAI is not synchronized during initialization and the data has large values
+//	ver. 0.68
+//	- BFX routing has been improved 
+//	-	Added a handler for new UART link commands.
+//	ver. 0.71
+//	- BFX routing has been improved 
+//	ver. 0.73
+//	- init_3band_state improved
+//	ver. 0.75
+//	-	LR channels routing corrected to the right one
+//	- MS/BEATDIV display added
+//	ver. 0.77
+//	- encoder added 
+//	- EQ: double->float
+//
+//
+//
 //
 //
 //
@@ -220,7 +238,7 @@
 
 /* USER CODE BEGIN PV */
 
-uint16_t FW_VER = 63;
+uint16_t FW_VER = 77;
 
 #include "global_variables.h"
 
@@ -300,12 +318,8 @@ int main(void)
   /* USER CODE BEGIN 2 */
 	MAX7219_INIT();
 	HAL_Delay(2900);
-	
-	init_3band_state(&eql0, 850, 3500, 44100);		//850 3500 pio standart
-	init_3band_state(&eqr0, 850, 3500, 44100);		//
-	init_3band_state(&eql1, 850, 3500, 44100);		//
-	init_3band_state(&eqr1, 850, 3500, 44100);		//
-	
+		
+	init_3band_state(1115, 3450, 44100);		//850 3500 pio standard
 	
 	HAL_GPIO_WritePin(TFT_RST_GPIO_Port, TFT_RST_Pin, GPIO_PIN_SET);
 	HAL_Delay(100);
@@ -327,6 +341,8 @@ int main(void)
 	HAL_TIM_Base_Start_IT(&htim2);									//start main timer
 	HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_2);				//start lcd pwm	
 	TIM3->CCR2 = 750;																//set lcd pwm
+	HAL_TIM_Base_Start_IT(&htim8);				//ENCODER	
+	TIM8->CNT = 32768;	
 		
 	MAX7219_DATA[0] = 0xFF;	
 	MAX7219_DATA[1] = 0xFF;
@@ -387,6 +403,13 @@ int main(void)
 			}			
 		else
 			{
+			////////////////// for find clipping bug
+			if(POSTEQCH0[0]>700000 || POSTEQCH0[0]<-700000 || POSTEQCH0[1]>700000 || POSTEQCH0[1]<-700000)	
+				{
+				HAL_Delay(900);	
+				NVIC_SystemReset();		
+				}
+				
 			if(last_bit_time<20)
 				{
 				last_bit_time++;	
@@ -413,26 +436,57 @@ int main(void)
 			sprintf((char*)STR_BUFF, "%3lu", (BPM_link+50)/100);	
 			TFT_SetFont(&FontVFD);					
 			TFT_String(38, 77, STR_BUFF);		
-						
-			sprintf((char*)&STR_BUFF[48], "%02lu", B);
-			TFT_SetTextColor(TFT_BLUE);
-			TFT_SetFont(&Font8);		
-			TFT_String(95, 110, &STR_BUFF[48]);				
 			divdr = 0;	
+
+			if(dSHOW==BEATDIV)
+				{
+				if((HAL_GetTick()-tim_show_beatdiv)>2000)
+					{
+					TFT_DrawMS(TFT_WHITE);   //MS
+					dSHOW = MSDISPL;
+					need_draw_ms = 1;	
+					}					
+				}				
 			}	
 		temp_time = HAL_GetTick();	
 		}
 	
-	if(ADC_prev!=pot_8b[B])
+		
+	if(TIM8->CNT!=encd_prev)
+		{
+		if(TIM8->CNT>encd_prev)		//encoder up
+			{
+			CHANGE_RNGSIZE(1, 44*(TIM8->CNT-encd_prev));
+			enc_cnt++;	
+			}			
+		else				//encoder down
+			{
+			CHANGE_RNGSIZE(2, 44*(encd_prev-TIM8->CNT));
+			enc_cnt--;	
+			}
+		encd_prev = 32768; 
+		TIM8->CNT = 32768;	
+		need_draw_ms = 1;
+		}
+		
+		
+		
+	if(Bn_prev!=Bn)
+		{
+		sprintf((char*)&STR_BUFF[48], "%02lu", Bn);
+		TFT_SetTextColor(TFT_BLUE);
+		TFT_SetFont(&Font8);				
+		TFT_String(95, 106, &STR_BUFF[48]);	
+		Bn_prev = Bn;
+		}	
+	if(ADC_prev!=pot_8b[Bn])
 		{			
-		sprintf((char*)&STR_BUFF[32], "%03lu", pot_8b[B]);
+		sprintf((char*)&STR_BUFF[32], "%03lu", pot_8b[Bn]);
 		TFT_SetTextColor(TFT_WHITE);
 		TFT_SetFont(&Font8);	
-		TFT_String(95, 102, &STR_BUFF[32]);
-		//LEVEL_METER(3, pot_8b[B]/21, 0);
-		ADC_prev = pot_8b[B];	
+		TFT_String(106, 106, &STR_BUFF[32]);
+		ADC_prev = pot_8b[Bn];	
 		}			
-
 
 	if(MAX7219_need_update!=0)
 		{	
@@ -480,13 +534,22 @@ int main(void)
 		
 	if(need_draw_fxsel>0)
 		{		
+		if(BFXON==1)
+			{
+			BFX_ASSIGN_and_SELECT();
+			}
 		TFT_FXSELECTOR(BFXn);
-		CHANGE_RNGSIZE();	
-		TFT_DRAW_RNGDIV(rngdiv[BFXn]);		
+		CHANGE_RNGSIZE(0, 0);
+		need_draw_ms = 1;		
+		TFT_DRAW_RNGDIV(rngdiv[BFXn]);			
 		need_draw_fxsel = 0;	
 		}
 	if(need_draw_chsel>0)
 		{		
+		if(BFXON==1)
+			{
+			BFX_ASSIGN_and_SELECT();
+			}	
 		TFT_CHSELECTOR(CHSEL);
 		need_draw_chsel = 0;	
 		}
@@ -501,7 +564,7 @@ int main(void)
 			{
 			if(BFXn<8)
 				{
-				if(rngdiv[BFXn]<7)
+				if(rngdiv[BFXn]<8)
 					{					
 					rngdiv[BFXn]++;
 					}						
@@ -517,16 +580,21 @@ int main(void)
 					}						
 				}
 			}
-		CHANGE_RNGSIZE();	
+		CHANGE_RNGSIZE(0, 0);
+		TFT_DRAW_BEATDIV(rngdiv[BFXn]);	
 		TFT_DRAW_RNGDIV(rngdiv[BFXn]);	
 		need_beat_change = 0;	
 		}			
+		
 	if(need_draw_ms)
 		{
-		TFT_SetTextColor(TFT_WHITE);
-		TFT_SetFont(&FontVFD);	
-		sprintf((char*)STR_BUFF, "%4lu", (10*rngsize)/441);	
-		TFT_String(19, 106, STR_BUFF);
+		if(dSHOW==MSDISPL)
+			{
+			TFT_SetTextColor(TFT_WHITE);
+			TFT_SetFont(&FontVFD);	
+			sprintf((char*)STR_BUFF, "%4lu", (10*rngsize)/441);	
+			TFT_String(19, 106, STR_BUFF);	
+			}			
 		need_draw_ms = 0;	
 		}	
 		
@@ -537,7 +605,8 @@ int main(void)
 			BPM_link = 0x100*link_urx_buf[1]+link_urx_buf[2];
 			if(prev_BPM_link!=BPM_link)
 				{
-				CHANGE_RNGSIZE();
+				CHANGE_RNGSIZE(0, 0);
+				need_draw_ms = 1;		
 				prev_BPM_link = BPM_link;		
 				}
 			last_bit_time = 0;	
@@ -550,11 +619,8 @@ int main(void)
 			HAL_UART_Transmit(&huart5, link_utx_buf, 3, 5);	
 			}
 		else if(link_urx_buf[0]==0x92)		//setting table values of equalizer cutoff frequencies
-			{
-//				init_3band_state(&eql0, 880, 4000, 44100);
-//				init_3band_state(&eqr0, 880, 4000, 44100);
-//				init_3band_state(&eql1, 880, 4000, 44100);
-//				init_3band_state(&eqr1, 880, 4000, 44100);
+			{	
+			init_3band_state(5*link_urx_buf[1]+20, 50*link_urx_buf[2]+2000, 44100);  
 			}	
 		else if(link_urx_buf[0]==0x93 && link_urx_buf[1]==0xB1)		//setting fader curve type
 			{
@@ -656,11 +722,7 @@ int main(void)
 			}		
 		}
 		
-		
-		
 
-		
-		
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */

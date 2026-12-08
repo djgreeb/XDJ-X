@@ -59,6 +59,7 @@ rotary_mixer\main.o: C:\Keil_v5\ARM\ARMCC\Bin\..\include\stdlib.h
 rotary_mixer\main.o: ../Inc/fonts.h
 rotary_mixer\main.o: ../Inc/audio.h
 rotary_mixer\main.o: ../Inc/audio_handler.h
+rotary_mixer\main.o: ../Inc/BFX.h
 rotary_mixer\main.o: ../Inc/tft_gui.h
 rotary_mixer\main.o: ../Inc/MAX7219.h
 rotary_mixer\main.o: ../Inc/INAIR.h

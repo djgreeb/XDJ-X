@@ -43,30 +43,30 @@ float in1_3h, in2_3h, in3_3h, in4_3h, out1_3h, out2_3h, out3_3h, out4_3h;
 float tmpin_0, tmpin_1, tmpin_2, tmpin_3;
 
 
-float HPHN_ATT = 0.00000; 
-float TRM0_ATT = 0.00000; 
-float TRM1_ATT = 0.00000;
-float CRSF0_ATT = 0.00000;
-float CRSF1_ATT = 0.00000;
-float FDR0_ATT = 0.00000; 
-float FDR1_ATT = 0.00000;
-float MIXN0_ATT = 0.00000;
-float MIXN1_ATT = 0.00000;
+float HPHN_ATT = 0.00000f; 
+float TRM0_ATT = 0.00000f; 
+float TRM1_ATT = 0.00000f;
+float CRSF0_ATT = 0.00000f;
+float CRSF1_ATT = 0.00000f;
+float FDR0_ATT = 0.00000f; 
+float FDR1_ATT = 0.00000f;
+float MIXN0_ATT = 0.00000f;
+float MIXN1_ATT = 0.00000f;
 
 
 /* RINGBUFFER and BFX ---------------------------------------------------------*/
 #define rngmaxsize 130000
-uint32_t rngsize = 11025;		// 1/2 for 120bpm 
-int16_t RINGBUF[2][rngmaxsize] = {0};
-uint32_t rngaddr = 0;
-uint8_t rngdiv[8] = {3, 3, 3, 3, 3, 3, 3, 3};   //0 - 1/16 1 - 1/8 ...
+volatile uint32_t rngsize = 11025;		// 1/2 for 120bpm 
+volatile int16_t RINGBUF[2][rngmaxsize] = {0};
+volatile uint32_t rngaddr = 0;
+uint8_t rngdiv[8] = {3, 3, 5, 2, 5, 5, 5, 5};   //0:1/16 1:1/8 2:1/4 3:1/2 4:3/4 5:1/1 6:2/1 7:4/1 8:8/1 
 float EFFATT, ORIGATT;
 float BFXTMP[2];
 
 
 /* LEVEL METER ---------------------------------------------------------*/
-float lvl_ch0 = 0.00000;
-float lvl_ch1 = 0.00000;
+float lvl_ch0 = 0.00000f;
+float lvl_ch1 = 0.00000f;
 float lvl_tmp;
 uint16_t lvl_ml = 0;
 uint16_t lvl_mr = 0;

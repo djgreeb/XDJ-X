@@ -247,8 +247,7 @@ void TIM2_IRQHandler(void)
 				}				
 			if((GPIOA->IDR & 0x00000080) != 0x00U)			//Key in 1 (other keys)
 				{
-				CHSEL = 1;
-				need_draw_chsel = 1;	
+				CHSEL = 1;	
 				if(CHSEL_previous!=CHSEL)
 					{
 					need_draw_chsel = 1;	
@@ -269,9 +268,9 @@ void TIM2_IRQHandler(void)
 				if(BEATm_prsd==0)
 					{
 					need_beat_change = 2;	
-					if(B>0)
+					if(Bn>0)
 						{
-						B--;	
+						Bn--;	
 						}						
 					BEATm_prsd = 1;	
 					}
@@ -697,9 +696,9 @@ void TIM2_IRQHandler(void)
 				if(BEATp_prsd==0)
 					{
 					need_beat_change = 1;	
-					if(B<15)
+					if(Bn<15)
 						{
-						B++;	
+						Bn++;	
 						}	
 					BEATp_prsd = 1;	
 					}
@@ -890,12 +889,16 @@ void TIM2_IRQHandler(void)
 					if(BFXON==0)
 						{
 						MAX7219_DATA[7]&=	0xEF;
-						BFXON = 1;	
+						BFXON = 1;
+						BFX_ASSIGN_and_SELECT();
 						}						
 					else
-						{
+						{		
 						MAX7219_DATA[7]|=	0x10;
-						BFXON = 0;	
+						BFXON = 0;		
+						BFX_MASTER = BFX_NULL;	
+						BFX_CH0 = BFX_NULL;		
+						BFX_CH1 = BFX_NULL;								
 						}
 					MAX7219_need_update|=0x80;
 					BFXON_prsd = 1;
