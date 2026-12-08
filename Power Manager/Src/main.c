@@ -83,12 +83,15 @@
 //		-	main period changed 83,3Hz
 //	ver. 0.29
 //		- added % battery
+//	ver. 0.31
+//		- charging voltage compensation added
+//		-	answer firmware version request bug fixed
 //
 //
 //
 ////////////////////////////////////////////////////////////////////////////////////////
 
-uint8_t fwver = 29;
+static const uint8_t fwver = 31;
 
 #include "global_variables.h"
 
@@ -330,7 +333,7 @@ int main(void)
 			}
 		else if((U_RX_DATA[0]==AC_DSBL) && (U_RX_DATA[1]==FW_RQ))				//firmware version request
 			{
-			TX_DATA[1] = fwver & 0x80;
+			TX_DATA[1] = fwver | 0x80;
 			HAL_UART_Transmit(&huart1, TX_DATA, 2, 5);	
 			}
 		usart_new_data = 0;		
@@ -342,11 +345,34 @@ int main(void)
 	//	9.898	 - 2070		- min	
 	//	12.605 - 2658		- max
 	ADC_TEMP = HAL_ADC_GetValue(&hadc1);
-	DATAV_TEMP*=7;	
+	DATAV_TEMP*=15;	
 	DATAV_TEMP+=ADC_TEMP;	
-	DATAV_TEMP+=4;	
-	DATAV_TEMP>>=3;
+	DATAV_TEMP+=8;	
+	DATAV_TEMP>>=4;
 	ADC_TEMP = DATAV_TEMP;	
+		
+	if(HAL_GPIO_ReadPin(GPIOB, ACIN_EN_Pin)==1)					//charging voltage compensation
+		{
+		if(HAL_GPIO_ReadPin(GPIOB, CHARGE_EN_Pin)==0)			//CHARGE enable	
+			{
+			if(ADC_TEMP>6)
+				{
+				ADC_TEMP-=7;	
+				}
+			}
+		else			//charge disable - FULL
+			{
+			if(ADC_TEMP>2)
+				{
+				ADC_TEMP-=3;	
+				}
+			}
+		}	
+	else
+		{
+		ADC_TEMP+=7;	
+		}				
+		
 	if(ADC_TEMP>2069)
 		{
 		ADC_TEMP-=2070;	
