@@ -1406,9 +1406,9 @@ void SAI_Transmit(SAI_HandleTypeDef *hsai, uint8_t *pData, uint16_t Size)
     hsai->pBuffPtr = pData;
     hsai->XferSize = Size;
     hsai->XferCount = Size;
-    hsai->ErrorCode = HAL_SAI_ERROR_NONE;
-    hsai->State = HAL_SAI_STATE_BUSY_TX;
-    hsai->InterruptServiceRoutine = SAI_Transmit_IT32Bit;
+    //hsai->ErrorCode = HAL_SAI_ERROR_NONE;
+    //hsai->State = HAL_SAI_STATE_BUSY_TX;
+    //hsai->InterruptServiceRoutine = SAI_Transmit_IT32Bit;
 
     /* Fill the fifo before starting the communication */
     SFillFifo(hsai);
@@ -1421,10 +1421,10 @@ void SAI_Transmit(SAI_HandleTypeDef *hsai, uint8_t *pData, uint16_t Size)
 			{
       __HAL_SAI_ENABLE(hsai);
 			}
-    __HAL_UNLOCK(hsai);
+    //__HAL_UNLOCK(hsai);
     return;
 		}
-	}
+	};
 
 
 
@@ -2180,11 +2180,10 @@ void HAL_SAI_IRQHandler(SAI_HandleTypeDef *hsai)
 
 void SAI_IRQHndlr(SAI_HandleTypeDef *hsai)
 	{
-
-    uint32_t itflags = hsai->Instance->SR;
-    uint32_t itsources = hsai->Instance->IMR;
-    uint32_t cr1config = hsai->Instance->CR1;
-    uint32_t tmperror;
+	uint32_t itflags = hsai->Instance->SR;
+	uint32_t itsources = hsai->Instance->IMR;
+	uint32_t cr1config = hsai->Instance->CR1;
+	uint32_t tmperror;
 
     /* SAI Fifo request interrupt occurred ------------------------------------*/
     if (((itflags & SAI_xSR_FREQ) == SAI_xSR_FREQ) && ((itsources & SAI_IT_FREQ) == SAI_IT_FREQ))
@@ -2259,12 +2258,8 @@ void SAI_IRQHndlr(SAI_HandleTypeDef *hsai)
       }
       else
       {
-        /* Abort SAI */
         /* No need to check return value because HAL_SAI_ErrorCallback will be called later */
         (void) HAL_SAI_Abort(hsai);
-
-        /* Set error callback */
-
       }
     }
     /* SAI LFSDET interrupt occurred ----------------------------------*/
@@ -2388,10 +2383,9 @@ void SAI_IRQHndlr(SAI_HandleTypeDef *hsai)
       __HAL_SAI_CLEAR_FLAG(hsai, SAI_FLAG_CNRDY);
       /* Change the SAI error code */
       hsai->ErrorCode |= HAL_SAI_ERROR_CNREADY;
-      /* the transfer is not stopped, we will forward the information to the user and we let the user decide what needs to be done */
-
+      /* the transfer is not stopped, we will forward the information to the user and we let the user decide what needs to be done */			
     }
-	}
+	};
 
 
 
@@ -2713,7 +2707,6 @@ static HAL_StatusTypeDef SAI_InitPCM(SAI_HandleTypeDef *hsai, uint32_t protocol,
 static void SAI_FillFifo(SAI_HandleTypeDef *hsai)
 {
   uint32_t temp;
-
   /* fill the fifo with data before to enabled the SAI */
   while (((hsai->Instance->SR & SAI_xSR_FLVL) != SAI_FIFOSTATUS_FULL) && (hsai->XferCount > 0U))
   {
@@ -2901,21 +2894,21 @@ static void SAI_Transmit_IT16Bit(SAI_HandleTypeDef *hsai)
   * @retval None
   */
 static void SAI_Transmit_IT32Bit(SAI_HandleTypeDef *hsai)
-{
+	{	
   if (hsai->XferCount == 0U)
-  {
+		{
     /* Handle the end of the transmission */
     /* Disable FREQ and OVRUDR interrupts */
     __HAL_SAI_DISABLE_IT(hsai, SAI_InterruptFlag(hsai, SAI_MODE_IT));
     hsai->State = HAL_SAI_STATE_READY;
-#if (USE_HAL_SAI_REGISTER_CALLBACKS == 1)
+	#if (USE_HAL_SAI_REGISTER_CALLBACKS == 1)
     hsai->TxCpltCallback(hsai);
-#else
+	#else
     HAL_SAI_TxCpltCallback(hsai);
-#endif
-  }
+	#endif
+		}
   else
-  {
+		{
     /* Write data on DR register */
     uint32_t temp;
     temp = (uint32_t)(*hsai->pBuffPtr);
@@ -2927,9 +2920,9 @@ static void SAI_Transmit_IT32Bit(SAI_HandleTypeDef *hsai)
     temp |= ((uint32_t)(*hsai->pBuffPtr) << 24);
     hsai->pBuffPtr++;
     hsai->Instance->DR = temp;
-    hsai->XferCount--;
-  }
-}
+    hsai->XferCount--;	
+		}
+	};
 
 /**
   * @brief  Rx Handler for Receive in Interrupt mode 8-Bit transfer.

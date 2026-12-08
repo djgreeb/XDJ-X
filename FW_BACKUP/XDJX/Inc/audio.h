@@ -21,7 +21,6 @@ uint32_t postn[2] = {0};
 uint32_t slip_postn[2] = {0};
 uint16_t slip_pitch[2] = {10000, 10000};	// 10000 = 100% step 0,01%	
 uint8_t step_postn[2] = {0};
-float SAMPLE_BUFFER;
 float T[2];
 uint8_t	end_track[2] = {0};				//end track flag
 uint8_t loop_active[2] = {0};			//loop flag
@@ -47,41 +46,94 @@ static const uint32_t loop150[13] = {	14062,			//1/64
 																				};
 
 uint8_t lock_control[2] = {1, 1};			//lock buttons, when track not loading or in process
-
 int16_t LR[2][2][4];
-
+float PRETRIM[2], TRIM[2];	
 int32_t even1, even2, odd1, odd2;
 float c0r[2], c1r[2], c2r[2], c3r[2], r0r[2], r1r[2], r2r[2], r3r[2];
-float c0l[2], c1l[2], c2l[2], c3l[2], r0l[2], r1l[2], r2l[2], r3l[2];
-float PRETRIM[2], TRIM[2];
+float c0l[2], c1l[2], c2l[2], c3l[2], r0l[2], r1l[2], r2l[2], r3l[2];	
 
-static float COEF[8] = {			//////optimal 32x, 4-point, 3rd-order optimal
-0.464656,
-0.035344,
-0.537268,
-0.154244,
--0.249982, 
-0.249982,
--0.493696,
-0.164559
+
+static const float COEF[8] = {			//////optimal 32x, 4-point, 3rd-order optimal
+0.464656f,
+0.035344f,
+0.537268f,
+0.154244f,
+-0.249982f, 
+0.249982f,
+-0.493696f,
+0.164559f
 };
 
-////////////////////////////////////////////////
-//Filter type: High Pass
-//Filter model: Butterworth
-//Filter order: 4
-//Sampling Frequency: 44 KHz
-//Cut Frequency: 8.100000 KHz
+//static float COEF[8] = {			//////1
+//    0.500000f,    //0.464656 -> ??????????? ??????????? ???????? ???
+//    0.000000f,    //0.035344 -> ??????? ??-????? ?? ??????? ???????
+//    0.500000f,    //0.537268
+//    1.0f/6.0f,    //0.154244 (??? ?????? ???????? 1/6)
+//   -0.250000f,    //-0.249982
+//    0.250000f,    //0.249982
+//   -0.500000f,    //-0.493696
+//    1.0f/6.0f     //0.164559 (??? ?????? ???????? 1/6)
+//};
 
-static float FIRCoef[2] =
-	{
-	0.71889,
-	-0.28111	
-	};
+//static float COEF[8] = {			//////2
+//    0.4851220f,   // (even1)
+//    0.0148780f,   // (even2)
+//    0.5841050f,   // (odd1)
+//    0.1172150f,   // (odd2)
+//   -0.2500000f,   // (even1)
+//    0.2500000f,   // (even2)
+//   -0.5312350f,   // (odd1)
+//    0.1423220f    // (odd2)
+//};
+
+//static const float COEF[8] = {			//////3
+//    0.50000f,   // (even1)
+//    0.00000f,   // (even2)
+//    2.0f/3.0f,   // (odd1)   -> ????? 2.0f / 3.0f
+//    1.0f/12.0f,   // (odd2)   -> ????? 1.0f / 12.0f
+//   -0.25000f,   // (even1)
+//    0.25000f,   // (even2)
+//   -2.0f/3.0f,   // (odd1)   -> ????? -2.0f / 3.0f
+//    1.0f/12.0f    // (odd2)   -> ????? 1.0f / 12.0f
+//};
+
+//static float COEF[8] = {			//////4
+//    0.50000f,   // (even1)
+//    0.00000f,   // (even2)
+//    0.50000f,   // (odd1)
+//    0.00000f,   // (odd2)
+//   -1.0f/6.0f,   // (even1)  -> ????? -1.0f / 6.0f
+//    1.0f/6.0f,   // (even2)  -> ?????  1.0f / 6.0f
+//   -0.50000f,   // (odd1)
+//    1.0f/6.0f    // (odd2)   -> ?????  1.0f / 6.0f
+//};
+
 	
-static float firR[2][2]; //input samples	
-static float firL[2][2]; //input samples
-static float deckout[2][2];	
+//////////////////////////////////////////////////// IIR
+//Filter type: High Pass
+//Filter model: Bessel
+//Filter order: 1
+//Sampling Frequency: 44 KHz
+//Cut Frequency: 19.000000 KHz
+//Coefficents Quantization: float
+static const float ACoef[2] = 
+	{
+	0.18084f,
+	-0.18084f
+	};
+
+static const float BCoef[2] = 
+	{
+	1.00000f,
+	0.63832f
+	};
+
+static float yy[2][2][2]; //output samples
+static float xx[2][2][2]; //input samples	
+	
+
+static float deckout[2][2];
+uint8_t	pcm_step = 0; 
 	
 uint32_t CUE_ADR[2] = {0};						//REAL CUE adr in frames 150
 uint32_t offset_adressBIG[2] = {0};		//address offset for calling CUE audio data (for work)	in samples

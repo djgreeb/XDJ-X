@@ -43,7 +43,36 @@ void TIM2_IRQHandler(void)
 				
 	if(timer_time<48)
 		{
-		timer_time++;	
+		timer_time++;
+		if(timer_time==24)
+			{
+			if(LOOP_LEDS_BLINK%4==0)	
+				{
+				if(mem_indicator&0x01)
+					{
+					deckTbuf[5][0]|=0x08;			//MEMr	
+					mem_indicator&=0xFE;
+					}
+				if(mem_indicator&0x02)
+					{
+					deckTbuf[5][8]|=0x08;		//MEMr	
+					mem_indicator&=0xFD;
+					}
+				}
+			else if(LOOP_LEDS_BLINK%4==2)
+				{
+				if((track_play_now[dkA]!=0) && (((end_adata[dkA]-start_adata[dkA])<52) || ((play_adr[dkA]>>13)<start_adata[dkA]) || ((play_adr[dkA]>>13)>end_adata[dkA])))		//mem indicator
+					{
+					deckTbuf[5][0]&=0xF7;			//MEMr	
+					mem_indicator|=0x01;	
+					}					
+				if((track_play_now[dkB]!=0) && (((end_adata[dkB]-start_adata[dkB])<52) || ((play_adr[dkB]>>13)<start_adata[dkB]) || ((play_adr[dkB]>>13)>end_adata[dkB])))		//mem indicator
+					{
+					deckTbuf[5][8]&=0xF7;			//MEMr
+					mem_indicator|=0x02;						
+					}	
+				}
+			}	
 		}
 	else
 		{
@@ -70,9 +99,9 @@ void TIM2_IRQHandler(void)
 					deckTbuf[2][0]&=0xEF;	
 					}
 				loop_act_gui[dkA] = 0;	
-				loopmode_need_update[dkA] = 1;			
+				loopmode_need_update[dkA] = 1;
 				}
-			}
+			}			
 		/// deck B ///		
 		if(loop_active[dkB] && (track_play_now[dkB]!=0))
 			{

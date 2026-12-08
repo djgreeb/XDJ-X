@@ -34,13 +34,6 @@ union Data sdram __attribute__((at(0xC006D380))); //SIZE:8912896  END: 0xC116D38
 //
 //
 //
-//
-//
-//
-//
-//
-//
-
 
 
 /* Display and static information variables ---------------------------------------------------------*/
@@ -118,8 +111,7 @@ uint8_t TOTAL_TRACKS_IN_TAGLIST = 0;					//0....100
 uint16_t TAGLIST_BASE[101] = {0};				//base tag list [track number]
 uint8_t TCursorPos = 0;			//0...7 position
 uint8_t TTrackPos = 1;			//1....TOTAL_TRACKS_IN_TAGLIST-7
-uint8_t s = 0;													//counter for write-delete-add tag track
-
+uint8_t s = 0;							//counter for write-delete-add tag track
 
 /* FatFS ---------------------------------------------------------*/
 unsigned int nbytes[2];
@@ -156,41 +148,77 @@ uint8_t DynamicWaveformZOOM = 8;	//zoom parametr 1-2-4-8-16
 uint32_t PreviousPositionDW[2] = {0};
 uint8_t need_updt_dwf[2] = 0;
 
-//original from dump cdj
+////original from dump cdj
+//static const 	uint16_t COLOR_MAP[2][16] = 
+//{
+//0x8993,
+//	0x8953,
+//0x8A17,
+//	0x89B7,
+//0x865F,
+//	0x85DF,
+//0x8AFD,
+//	0x8A7D,
+//0xBF1C,
+//	0xBEDC,
+//0xCB1F,
+//	0xCADF,
+//0xEBBF,
+//	0xE3BE,
+//0xFBDE,
+//	0xEFDF,
+//0xF4C5,	
+//	0xF826,
+//0xE4CD,
+//	0xE883,
+//0xF52B,
+//	0xF525,
+//0xFE28,
+//	0xF2A7,
+//0xD324,
+//	0xC6C2,
+//0xB349,
+//	0x8329,
+//0xA67C,
+//	0xBE5D,
+//0xBF9D,	
+//	0xDFDE
+//};
+
 static const 	uint16_t COLOR_MAP[2][16] = 
 {
+0x8953,
 0x8993,
-	0x8953,
+0x89B7,
 0x8A17,
-	0x89B7,
+0x85DF,
 0x865F,
-	0x85DF,
+0x8A7D,	
 0x8AFD,
-	0x8A7D,
+0xBEDC,
 0xBF1C,
-	0xBEDC,
+0xCADF,
 0xCB1F,
-	0xCADF,
+0xE3BE,
 0xEBBF,
-	0xE3BE,
+0xEFDF,	
 0xFBDE,
-	0xEFDF,
+0xF826,
 0xF4C5,	
-	0xF826,
+0xE883,
 0xE4CD,
-	0xE883,
+0xF525,
 0xF52B,
-	0xF525,
+0xF2A7,
 0xFE28,
-	0xF2A7,
+0xC6C2,
 0xD324,
-	0xC6C2,
+0x8329,
 0xB349,
-	0x8329,
+0xBE5D,	
 0xA67C,
-	0xBE5D,
-0xBF9D,	
-	0xDFDE
+0xDFDE,
+0xBF9D
 };
 
 uint8_t Prev10m[2] = {0xFF, 0xFF};
@@ -299,7 +327,7 @@ uint32_t KEY_BROWSE_tim;								//for noise button filter
 uint32_t KEY_TAGLIST_tim;								//for noise button filter
 uint32_t KEY_INFO_tim;									//for noise button filter
 uint32_t KEY_BACK_tim;									//for noise button filter
-uint32_t KEY_TAG_tim;									//for noise button filter
+uint32_t KEY_TAG_tim;										//for noise button filter
 uint32_t KEY_MENU_tim;									//for noise button filter
 
 /* ENCODER ---------------------------------------------------------*/
@@ -310,12 +338,10 @@ uint32_t enc_prev_time = 0;
 uint8_t enc_need_up = 0;
 uint8_t enc_need_down = 0;
 
-
 /* deck transfer ---------------------------------------------------------*/
 uint8_t deckRbuf[16] __attribute__((at(0x30000000)));
 uint8_t deckTbuf[8][16] __attribute__((at(0x30000010)));
 uint8_t TXpage = 0;									
-
 uint8_t LOOP_LEDS_BLINK = 0;
 uint8_t load_animation_en[2] = {0};
 uint8_t PLAY_BTN_pressed[2] = {0};	
@@ -374,7 +400,7 @@ uint8_t quantize_mode_need_update = 1;
 #define ROTDISdkB 	((deckRbuf[10]&0x08)==0)
 uint8_t need_seek[2] = {0};		//0: none, 1: play_adr+seek_pos 2: play_adr-seek_pos 3: seek_pos 
 uint32_t seek_pos[2];
-
+uint8_t mem_indicator = 0;
 
 
 /* jog ring ---------------------------------------------------------*/
@@ -418,6 +444,9 @@ uint8_t mxr_usart_data_cnt = 0;
 uint8_t mxr_new_data = 0;
 uint8_t mxr_urx_buf[8];
 uint8_t mxrURX;
+uint16_t mxr_fw_ver = 0; 
+uint8_t startup_mixer_init = 0;
+uint32_t timestamp_start;
 
 /* power manager uart variables ---------------------------------------------------------*/
 uint32_t pm_usart_timeout = 0;
@@ -426,6 +455,7 @@ uint8_t pm_usart_data_cnt = 0;
 uint8_t pm_new_data = 0;
 uint8_t pm_urx_buf[2];
 uint8_t pmURX;
+uint8_t pm_fw_ver = 0;
 
 /* Batt icon ---------------------------------------------------------*/
 uint8_t batt_status = 0xFF;
@@ -441,6 +471,10 @@ uint8_t dbg_usart_data_cnt = 0;
 uint8_t dbg_new_data = 0;
 uint8_t dbg_urx_buf[16];
 uint8_t dbgURX;
+uint32_t duration_cycles = 0;
+
+
+
 
 /* REKORDBOX DATABASE variables ---------------------------------------------------------*/
 #define dbmax	1024
@@ -469,7 +503,7 @@ uint8_t TRACK_n_PLAY[2] = {0};
 
 char path_export[]="0:/PIONEER/rekordbox/export.pdb";
 char KEYS[25][4];				//strings
-uint8_t KEYSmatchtable[25];  //matchisng strings to real KEY	0 - none, 
+uint8_t KEYSmatchtable[25];  //matchisng strings to real KEY	25 - none, (KEY_MATCH[number])
 static const char KEY_MATCH[24][3] ={'A', 'b', 'm',
 																		'A', 'm', 0,
 																		'B', 'b', 'm',
@@ -495,6 +529,58 @@ static const char KEY_MATCH[24][3] ={'A', 'b', 'm',
 																		'A', 0, 	0,
 																		'B', 'b', 0};
 
+static const uint8_t CAMELOT[24] = {0,
+																		7,
+																		2,
+																		9,
+																		4,
+																		11,
+																		6,
+																		1,
+																		8,
+																		3,
+																		10,
+																		5,
+																		12,
+																		19,
+																		14,
+																		21,
+																		16,
+																		23,
+																		18,
+																		13,
+																		20,
+																		15,
+																		22,
+																		17 };
+
+
+static const uint8_t VALIDKEY[24][4] = {0, 11, 1, 12,
+																				1, 0, 2, 13,
+																				2, 1, 3, 14,
+																				3, 2, 4, 15,
+																				4, 3, 5, 16,
+																				5, 4, 6, 17,
+																				6, 5, 7, 18,
+																				7, 6, 8, 19,
+																				8, 7, 9, 20,
+																				9, 8, 10, 21,
+																				10, 9, 11, 22,
+																				11, 10, 0, 23,
+																				12, 23, 13, 0,
+																				13, 12, 14, 1,
+																				14, 13, 15, 2,
+																				15, 14, 16, 3,
+																				16, 15, 17, 4,
+																				17, 16, 18, 5,
+																				18, 17, 19, 6,
+																				19, 18, 20, 7,
+																				20, 19, 21, 8,
+																				21, 20, 22, 9,
+																				22, 21, 23, 10,
+																				23, 22, 12, 11 };
+																		
+													
 static const uint8_t KEY_FONT_W[26] = { 213,			//Abm
 																				217,			//Am
 																				213,			//Bbm

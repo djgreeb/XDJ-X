@@ -68,6 +68,8 @@ void intDrawLayer0_NOINFO_ANIMATION(uint8_t CurrentCursorPosition);
 void intDrawAllIcons(void);																//internal function for Browser INFO and Taglist INFO
 void intClearInfoWin(void);																//internal function for Browser INFO and Taglist INFO
 void DrawWFMSample(uint8_t dk, uint8_t pos);					//Draw sample Size 1x19 for static waveform	
+extern uint8_t check_key_matches(uint8_t mst, uint8_t snc); 		//	check for key matches in: 1..24
+
 
 ///////////////////////////////
 //	
@@ -929,21 +931,17 @@ void DrawStaticWFM(uint8_t dk, uint8_t Tpos)
 		{
 		BSP_LCD_SetFont(&Font15P);	
 		BSP_LCD_SetTextColor(LCD_COLOR_RED);
-		sprintf((char*)Buf, "%s", "NOT LOADED");	
-		BSP_LCD_DisplayStringAt(54+h, 206,Buf, LEFT_MODE);
+		sprintf((char*)Buf, "%s", "Not Loaded.");	
+		BSP_LCD_DisplayStringAt(57+h, 206, Buf, LEFT_MODE);
 		}
 	else if(Tpos>MS_ERROR)													//Error message
 		{
 		BSP_LCD_SetFont(&Font15P);	
 		BSP_LCD_SetTextColor(LCD_COLOR_RED);
-		sprintf((char*)Buf, "%s", "ERROR");	
-		BSP_LCD_DisplayStringAt(50+h, 206,Buf, LEFT_MODE);
-		sprintf((char*)Buf, "%2lu", (Tpos-MS_ERROR));			//ERROR NUMBER
-		BSP_LCD_DisplayStringAt(109+h, 206,Buf, LEFT_MODE);			
+		sprintf((char*)Buf, "ERROR: %2lu", (Tpos-MS_ERROR));	
+		BSP_LCD_DisplayStringAt(50+h, 206, Buf, LEFT_MODE);	
 		}
 	};
-	
-	
 	
 	
 //////////////////////////////////////////////////
@@ -2832,7 +2830,15 @@ void int_BIx_DRAW_ALL_LINES(uint8_t lvl)
 
 		BSP_LCD_DisplayStringAt(387, 78, Buf, TRANSPARENT_MODE);
 		int_VALUE_to_KEY(key_id[TRACKS_DATABASE[TRACKLIST_OFFSET[B1CursorPos+BPlaylistPos-1]+B0CursorPos+BTrackPos-1]-1]);	
+		if(masterdeck<2)
+			{
+			if(check_key_matches(key_id[track_play_now[masterdeck]-1], key_id[TRACKS_DATABASE[TRACKLIST_OFFSET[B1CursorPos+BPlaylistPos-1]+B0CursorPos+BTrackPos-1]-1])==1)
+				{
+				BSP_LCD_SetTextColor(LCD_COLOR_KEYLOW);
+				}				
+			}
 		BSP_LCD_DisplayStringAt(387, 97, Buf, TRANSPARENT_MODE);
+		BSP_LCD_SetTextColor(LCD_COLOR_BLACK);		
 			
 		sprintf((char *)Buf , "%02lu:%02lu", duration[TRACKS_DATABASE[TRACKLIST_OFFSET[B1CursorPos+BPlaylistPos-1]+B0CursorPos+BTrackPos-1]-1]/60, 
 			duration[TRACKS_DATABASE[TRACKLIST_OFFSET[B1CursorPos+BPlaylistPos-1]+B0CursorPos+BTrackPos-1]-1]%60);		
@@ -3104,7 +3110,15 @@ void int_BI_DRAW_ONE_LINE(uint8_t UPDOWN)
 		original_tempo[TRACKS_DATABASE[TRACKLIST_OFFSET[B1CursorPos+BPlaylistPos-1]+B0CursorPos+BTrackPos-1]-1]%10);		
 	BSP_LCD_DisplayStringAt(387, 78, Buf, TRANSPARENT_MODE);
 	int_VALUE_to_KEY(key_id[TRACKS_DATABASE[TRACKLIST_OFFSET[B1CursorPos+BPlaylistPos-1]+B0CursorPos+BTrackPos-1]-1]);		
+	if(masterdeck<2)
+		{
+		if(check_key_matches(key_id[track_play_now[masterdeck]-1], key_id[TRACKS_DATABASE[TRACKLIST_OFFSET[B1CursorPos+BPlaylistPos-1]+B0CursorPos+BTrackPos-1]-1])==1)
+			{
+			BSP_LCD_SetTextColor(LCD_COLOR_KEYLOW);
+			}				
+		}
 	BSP_LCD_DisplayStringAt(387, 97, Buf, TRANSPARENT_MODE);	
+	BSP_LCD_SetTextColor(LCD_COLOR_BLACK);	
 	sprintf((char *)Buf , "%02lu:%02lu", duration[TRACKS_DATABASE[TRACKLIST_OFFSET[B1CursorPos+BPlaylistPos-1]+B0CursorPos+BTrackPos-1]-1]/60, 
 		duration[TRACKS_DATABASE[TRACKLIST_OFFSET[B1CursorPos+BPlaylistPos-1]+B0CursorPos+BTrackPos-1]-1]%60);		
 	BSP_LCD_DisplayStringAt(387, 59, Buf, TRANSPARENT_MODE);	
@@ -3280,7 +3294,15 @@ void int_TI_DRAW_ALL_LINES(void)
 		sprintf((char *)Buf , "%2lu.%1lu bpm", original_tempo[TAGLIST_BASE[TTrackPos+TCursorPos-1]-1]/10, original_tempo[TAGLIST_BASE[TTrackPos+TCursorPos-1]-1]%10);		
 		BSP_LCD_DisplayStringAt(387, 78, Buf, TRANSPARENT_MODE);
 		int_VALUE_to_KEY(key_id[TAGLIST_BASE[TTrackPos+TCursorPos-1]-1]);	
+		if(masterdeck<2)
+			{
+			if(check_key_matches(key_id[track_play_now[masterdeck]-1], key_id[TAGLIST_BASE[TTrackPos+TCursorPos-1]-1])==1)
+				{
+				BSP_LCD_SetTextColor(LCD_COLOR_KEYLOW);
+				}				
+			}
 		BSP_LCD_DisplayStringAt(387, 97, Buf, TRANSPARENT_MODE);
+		BSP_LCD_SetTextColor(LCD_COLOR_BLACK);	
 		sprintf((char *)Buf , "%02lu:%02lu", duration[TAGLIST_BASE[TTrackPos+TCursorPos-1]-1]/60, duration[TAGLIST_BASE[TTrackPos+TCursorPos-1]-1]%60);		
 		BSP_LCD_DisplayStringAt(387, 59, Buf, TRANSPARENT_MODE);		
 		int_DRAW_STARS_RATING(rating[TAGLIST_BASE[TTrackPos+TCursorPos-1]-1]);		
@@ -3359,7 +3381,15 @@ void int_TI_DRAW_ONE_LINE(uint8_t UPDOWN)
 	sprintf((char *)Buf , "%2lu.%1lu bpm", original_tempo[TAGLIST_BASE[TTrackPos+TCursorPos-1]-1]/10, original_tempo[TAGLIST_BASE[TTrackPos+TCursorPos-1]-1]%10);		
 	BSP_LCD_DisplayStringAt(387, 78, Buf, TRANSPARENT_MODE);
 	int_VALUE_to_KEY(key_id[TAGLIST_BASE[TTrackPos+TCursorPos-1]-1]);	
+	if(masterdeck<2)
+		{
+		if(check_key_matches(key_id[track_play_now[masterdeck]-1], key_id[TAGLIST_BASE[TTrackPos+TCursorPos-1]-1])==1)
+			{
+			BSP_LCD_SetTextColor(LCD_COLOR_KEYLOW);
+			}				
+		}
 	BSP_LCD_DisplayStringAt(387, 97, Buf, TRANSPARENT_MODE);
+	BSP_LCD_SetTextColor(LCD_COLOR_BLACK);			
 	sprintf((char *)Buf , "%02lu:%02lu", duration[TAGLIST_BASE[TTrackPos+TCursorPos-1]-1]/60, duration[TAGLIST_BASE[TTrackPos+TCursorPos-1]-1]%60);		
 	BSP_LCD_DisplayStringAt(387, 59, Buf, TRANSPARENT_MODE);		
 	int_DRAW_STARS_RATING(rating[TAGLIST_BASE[TTrackPos+TCursorPos-1]-1]);
@@ -4226,7 +4256,7 @@ void DrawKey(uint8_t dk, uint8_t k, uint8_t col)
 		}
 	else
 		{
-		BSP_LCD_SetTextColor(LCD_COLOR_BGREEN);	
+		BSP_LCD_SetTextColor(LCD_COLOR_KEY);	
 		}			
 	BSP_LCD_FillRect(210+h, 204, 28, 9);
 	BSP_LCD_DrawLine(209+h, 205, 209+h, 211);	
@@ -4834,12 +4864,12 @@ void UTILITY_PARAMETER(uint8_t n_prmtr)
 			}
 		case 28:		//MIXER ASSY
 			{
-			sprintf((char*)Buf, "%s", "Ver. 0.51");
+			sprintf((char*)Buf, "Ver. %01lu.%02lu", mxr_fw_ver/100, mxr_fw_ver%100);		
 			break;	
 			}		
 		case 29:		//POWER MANAGER
 			{
-			sprintf((char*)Buf, "%s", "Ver. 0.29");
+			sprintf((char*)Buf, "Ver. %01lu.%02lu", pm_fw_ver/100, pm_fw_ver%100);	
 			break;	
 			}				
 		case 30:		//SPACE
@@ -4884,8 +4914,23 @@ void UTILITY_PARAMETER(uint8_t n_prmtr)
 void int_reload_parameter_realtime(void)
 	{
 	extern void SET_JOG_COLOR(uint8_t dk, uint32_t col);	
-		
-	if(UCurrentCursorPosition+CurrentUPosition==9)				//VINYL START
+
+	if(UCurrentCursorPosition+CurrentUPosition==4)				//AUTO CUE MODE
+		{
+		if(UT_SET[ACUE]==8)
+			{
+			ShowACUE(2);	
+			}
+		else
+			{
+			ShowACUE(1);	
+			}
+		}
+	if(UCurrentCursorPosition+CurrentUPosition==5)				//QUANTIZE
+		{
+		quantize_mode_need_update = 1;
+		}
+	else if(UCurrentCursorPosition+CurrentUPosition==9)				//VINYL START
 		{
 		acceleration_UP = UT_SET[7];	
 		}
@@ -4946,46 +4991,7 @@ void int_reload_parameter_realtime(void)
 				}		
 			}				
 		SET_JOG_COLOR(dkB, jog_work_color[dkB]);
-		}
-
-		
-//	else if(UCurrentCursorPosition+CurrentUPosition==8)			//change waveform color
-//		{
-//		if(track_play_now!=0)
-//			{
-//			DrawStaticWFM(DRAW_NEW_STATIC_WAVEFORM);
-//			if(REMAIN_ENABLE)
-//				{
-//				DrawStaticWFM(REDRAW_IN_REMAIN_MODE);		
-//				}
-//			else
-//				{
-//				DrawStaticWFM(REDRAW_IN_NREMAIN_MODE);	
-//				}	
-//			DrawMinuteMarkers();	
-//			}
-//		}
-	
-
-//	else if(UCurrentCursorPosition+CurrentUPosition==11)			//change jog brightness
-//		{
-//		TIM12->CCR1 = JOG_BRIGHTNESS[UTILITY_SETTINGS[10]];
-//		}	
-//	else if(UCurrentCursorPosition+CurrentUPosition==3)			//change auto cue level
-//		{
-//		if(UTILITY_SETTINGS[2]==8)
-//			{
-//			ShowACUE(2);	
-//			}
-//		else
-//			{
-//			ShowACUE(1);	
-//			}
-//		}		
-//	else if(UCurrentCursorPosition+CurrentUPosition==10)			//jog indicator
-//		{
-//		TIM12->CCR1 = JOG_BRIGHTNESS[UTILITY_SETTINGS[10]];
-//		}		
+		}	
 	};		
 	
 	

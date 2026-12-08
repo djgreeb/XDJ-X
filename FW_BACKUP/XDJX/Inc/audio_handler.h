@@ -177,24 +177,78 @@ void SET_MEMORY_CUE_2(uint8_t dk)
 //	5-7uS	
 //	Duty: 21-27%
 //	
+//	v.2.05 (-O1)				
+//	3-6uS	
+//	Duty: 15-20%
+//
+//	v.2.06 (-O1) 1880 ticks 3.9 uS  17%
+//	
+__attribute__((section(".RamFunc")))	
 void SAI1_IRQHandler(void)
-	{	
+	{			
+	//DWT->CYCCNT = 0;  //Debug	
 	//TEST_H;		
 	SAI_IRQHndlr(&hsai_BlockA1);																	//	Duty: 7%		
-  SAI_IRQHndlr(&hsai_BlockB1);																	//	
+  SAI_IRQHndlr(&hsai_BlockB1);																	//		
 	SAI_Transmit(&hsai_BlockA1, (uint8_t*)&deckout[dkA][0], 2);		//
 	SAI_Transmit(&hsai_BlockB1, (uint8_t*)&deckout[dkB][0], 2);		//
-		
-		
-	/////////////////////////////////////////			DECK A			//////////////////////////////////////////////////	
-	if(((play_adr[dkA]+step_postn[dkA]+3)<=(294*all_long[dkA])))							//change all_long[dkA] extract!
+
+	/////////////////////////////////////////			COMMON DECKs optimization			//////////////////////////////////////////////////	
+	if(pcm_step==0)
 		{
-		end_track[dkA] = 0;	
+		if(((play_adr[dkA]+step_postn[dkA]+3)<=(294*all_long[dkA])))							//change all_long[dkA] extract!
+			{
+			end_track[dkA] = 0;	
+			}
+		else
+			{
+			end_track[dkA] = 1;		
+			}		
+		if(prev_pitch[dkA]!=pitch[dkA])			//calculate TRIM curve
+			{
+			if(pitch[dkA]<4000)
+				{
+				PRETRIM[dkA] = pitch[dkA];
+				PRETRIM[dkA]*= 0.000225f;
+				}			
+			else
+				{
+				PRETRIM[dkA] = 0.9f;	
+				}			
+			prev_pitch[dkA] = pitch[dkA];	
+			}	
+		TRIM[dkA] = 0.01f*((99*TRIM[dkA])+PRETRIM[dkA]);
+		pcm_step = 1;	
 		}
 	else
 		{
-		end_track[dkA] = 1;		
-		}			
+		if(((play_adr[dkB]+step_postn[dkB]+3)<=(294*all_long[dkB])))							//change all_long[dkB] extract!
+			{
+			end_track[dkB] = 0;	
+			}
+		else
+			{
+			end_track[dkB] = 1;		
+			}				
+		if(prev_pitch[dkB]!=pitch[dkB])			//calculate TRIM curve
+			{
+			if(pitch[dkB]<4000)
+				{
+				PRETRIM[dkB] = pitch[dkB];
+				PRETRIM[dkB]*= 0.000225f;
+				}			
+			else
+				{
+				PRETRIM[dkB] = 0.9f;	
+				}			
+			prev_pitch[dkB] = pitch[dkB];	
+			}	
+		TRIM[dkB] = 0.005f*((199*TRIM[dkB])+PRETRIM[dkB]);			
+		pcm_step = 0;	
+		}		
+		
+	 /////////////////////////////////////////			DECK A			//////////////////////////////////////////////////	
+	
 		
 	if(SLIPEN[dkA] && ((slip_pl_adr[dkA]+((slip_postn[dkA]+slip_pitch[dkA])/10000))<(294*all_long[dkA])) && slip_pl_enable[dkA])					//SLIP MODE ENABLE
 		{
@@ -202,22 +256,7 @@ void SAI1_IRQHandler(void)
 		slip_pl_adr[dkA]+=slip_postn[dkA]/10000;	
 		slip_postn[dkA] = slip_postn[dkA]%10000;	
 		}
-	
-	if(prev_pitch[dkA]!=pitch[dkA])			//calculate TRIM curve
-		{
-		if(pitch[dkA]<4000)
-			{
-			PRETRIM[dkA] = pitch[dkA];
-			PRETRIM[dkA]*= 0.000225F;
-			}			
-		else
-			{
-			PRETRIM[dkA] = 0.90F;	
-			}			
-		prev_pitch[dkA] = pitch[dkA];	
-		}	
-	TRIM[dkA] = 0.005*((199*TRIM[dkA])+PRETRIM[dkA]);	
-		
+			
 	postn[dkA]+= pitch[dkA];
 	if(postn[dkA]>9999)	
 		{
@@ -336,26 +375,19 @@ void SAI1_IRQHandler(void)
 		}	
 	T[dkA] = postn[dkA];
 	T[dkA]/= 10000;
-	T[dkA]-= 1/2.0F;
-	SAMPLE_BUFFER = c0l[dkA]+T[dkA]*(c1l[dkA]+T[dkA]*(c2l[dkA]+T[dkA]*c3l[dkA]));
-	firR[dkA][1] = firR[dkA][0];																								//////////////
-	firR[dkA][0] = SAMPLE_BUFFER;																					//	FIR High Pass		
-	deckout[dkA][0] = TRIM[dkA]*(FIRCoef[0]*firR[dkA][0] + FIRCoef[1]*firR[dkA][1]);			//	TRIM
-	SAMPLE_BUFFER = c0r[dkA]+T[dkA]*(c1r[dkA]+T[dkA]*(c2r[dkA]+T[dkA]*c3r[dkA]));
-	firL[dkA][1] = firL[dkA][0];																								//////////////
-	firL[dkA][0] = SAMPLE_BUFFER;																					//	FIR High Pass		
-	deckout[dkA][1] = TRIM[dkA]*(FIRCoef[0]*firL[dkA][0] + FIRCoef[1]*firL[dkA][1]);			//	TRIM
-
+	T[dkA]-= 1/2.0f;
+	xx[dkA][0][1] = xx[dkA][0][0];		//shift the old samples
+  yy[dkA][0][1] = yy[dkA][0][0];	
+	xx[dkA][0][0] = c0l[dkA]+T[dkA]*(c1l[dkA]+T[dkA]*(c2l[dkA]+T[dkA]*c3l[dkA]));		//new sample		
+	yy[dkA][0][0] = ACoef[0] * xx[dkA][0][0] + ACoef[1] * xx[dkA][0][1] - BCoef[1] * yy[dkA][0][1];	
+	deckout[dkA][0] = TRIM[dkA]*(yy[dkA][0][0]*6.3f+xx[dkA][0][0]);	
+	xx[dkA][1][1] = xx[dkA][1][0];		//shift the old samples
+  yy[dkA][1][1] = yy[dkA][1][0];	
+	xx[dkA][1][0] = c0r[dkA]+T[dkA]*(c1r[dkA]+T[dkA]*(c2r[dkA]+T[dkA]*c3r[dkA]));		//new sample		
+	yy[dkA][1][0] = ACoef[0] * xx[dkA][1][0] + ACoef[1] * xx[dkA][1][1] - BCoef[1] * yy[dkA][1][1];	
+	deckout[dkA][1] = TRIM[dkA]*(yy[dkA][1][0]*6.3f+xx[dkA][1][0]);		
 	
 	/////////////////////////////////////////			DECK B			//////////////////////////////////////////////////
-	if(((play_adr[dkB]+step_postn[dkB]+3)<=(294*all_long[dkB])))							//change all_long[dkB] extract!
-		{
-		end_track[dkB] = 0;	
-		}
-	else
-		{
-		end_track[dkB] = 1;		
-		}			
 		
 	if(SLIPEN[dkB] && ((slip_pl_adr[dkB]+((slip_postn[dkB]+slip_pitch[dkB])/10000))<(294*all_long[dkB])) && slip_pl_enable[dkB])					//SLIP MODE ENABLE
 		{
@@ -363,22 +395,7 @@ void SAI1_IRQHandler(void)
 		slip_pl_adr[dkB]+=slip_postn[dkB]/10000;	
 		slip_postn[dkB] = slip_postn[dkB]%10000;	
 		}
-	
-	if(prev_pitch[dkB]!=pitch[dkB])			//calculate TRIM curve
-		{
-		if(pitch[dkB]<4000)
-			{
-			PRETRIM[dkB] = pitch[dkB];
-			PRETRIM[dkB]*= 0.000225F;
-			}			
-		else
-			{
-			PRETRIM[dkB] = 0.90F;	
-			}			
-		prev_pitch[dkB] = pitch[dkB];	
-		}	
-	TRIM[dkB] = 0.005*((199*TRIM[dkB])+PRETRIM[dkB]);	
-		
+			
 	postn[dkB]+= pitch[dkB];
 	if(postn[dkB]>9999)	
 		{
@@ -497,17 +514,20 @@ void SAI1_IRQHandler(void)
 		}	
 	T[dkB] = postn[dkB];
 	T[dkB]/= 10000;
-	T[dkB]-= 1/2.0F;
-	SAMPLE_BUFFER = c0l[dkB]+T[dkB]*(c1l[dkB]+T[dkB]*(c2l[dkB]+T[dkB]*c3l[dkB]));
-	firR[dkB][1] = firR[dkB][0];																								//////////////
-	firR[dkB][0] = SAMPLE_BUFFER;																					//	FIR High Pass		
-	deckout[dkB][0] = TRIM[dkB]*(FIRCoef[0]*firR[dkB][0] + FIRCoef[1]*firR[dkB][1]);			//	TRIM
-	SAMPLE_BUFFER = c0r[dkB]+T[dkB]*(c1r[dkB]+T[dkB]*(c2r[dkB]+T[dkB]*c3r[dkB]));
-	firL[dkB][1] = firL[dkB][0];																								//////////////
-	firL[dkB][0] = SAMPLE_BUFFER;																					//	FIR High Pass		
-	deckout[dkB][1] = TRIM[dkB]*(FIRCoef[0]*firL[dkB][0] + FIRCoef[1]*firL[dkB][1]);	
-	//TEST_L;		
-	}
+	T[dkB]-= 1/2.0f;
+	xx[dkB][0][1] = xx[dkB][0][0];		//shift the old samples
+  yy[dkB][0][1] = yy[dkB][0][0];	
+	xx[dkB][0][0] = c0l[dkB]+T[dkB]*(c1l[dkB]+T[dkB]*(c2l[dkB]+T[dkB]*c3l[dkB]));		//new sample			
+	yy[dkB][0][0] = ACoef[0] * xx[dkB][0][0] + ACoef[1] * xx[dkB][0][1] - BCoef[1] * yy[dkB][0][1];	
+	deckout[dkB][0] = TRIM[dkB]*(yy[dkB][0][0]*6.3f+xx[dkB][0][0]);	
+	xx[dkB][1][1] = xx[dkB][1][0];		//shift the old samples
+  yy[dkB][1][1] = yy[dkB][1][0];	
+	xx[dkB][1][0] = c0r[dkB]+T[dkB]*(c1r[dkB]+T[dkB]*(c2r[dkB]+T[dkB]*c3r[dkB]));		//new sample		
+	yy[dkB][1][0] = ACoef[0] * xx[dkB][1][0] + ACoef[1] * xx[dkB][1][1] - BCoef[1] * yy[dkB][1][1];	
+	deckout[dkB][1] = TRIM[dkB]*(yy[dkB][1][0]*6.3f+xx[dkB][1][0]);	
+	//TEST_L;
+	//duration_cycles = DWT->CYCCNT;  //Debug		
+	};
 	
 		
 	

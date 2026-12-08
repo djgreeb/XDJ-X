@@ -14,12 +14,13 @@ uint8_t PlaylistID_to_Pos(uint8_t ID);										//convert playlist ID to positio
 uint16_t LOAD_TRACK(uint8_t dk, uint16_t TRACK_NUMBER);
 void PREPARE_LOAD_TRACK(uint8_t dk, uint16_t TRACK_NUMBER, uint16_t TRACK_IN_PLAYLIST);
 uint16_t FindCurrBar(uint8_t dk, uint32_t pos);		//search current bar number
+uint8_t check_key_matches(uint8_t mst, uint8_t snc); 		//	check for key matches in: 1..24
 
 
 ////////////////////////////////////////////////////////////////////////
 //
 //
-//Rekordbox database parser ver. 0.55
+//Rekordbox database parser ver. 0.57
 //
 //
 //Functions:
@@ -50,7 +51,7 @@ uint16_t FindCurrBar(uint8_t dk, uint32_t pos);		//search current bar number
 uint16_t DATABASE_PARSER(void)
 	{	
 	#if defined(DEBUG_UART_EN)		
-	sprintf((char*)U_TX_DATA, "Start Rekordbox parser ver. 0.55\n\r");	
+	sprintf((char*)U_TX_DATA, "Start Rekordbox parser ver. 0.57\n\r");	
 	UART_TX(&huart4, U_TX_DATA, 34, 55);	
 	#endif		
 	res = f_open(&file[0], path_export, FA_READ);
@@ -205,7 +206,7 @@ uint16_t DATABASE_PARSER(void)
 					crsr+= 32;	
 					key_id[T_ID-1] = WFORMDYNAMIC[dkA][crsr];
 					crsr+= 24;					
-					BPM_CNT = WFORMDYNAMIC[dkA][crsr] + 256*WFORMDYNAMIC[dkA][crsr+1] + 65535*WFORMDYNAMIC[dkA][crsr+2];	
+					BPM_CNT = WFORMDYNAMIC[dkA][crsr] + 256*WFORMDYNAMIC[dkA][crsr+1] + 65536*WFORMDYNAMIC[dkA][crsr+2];	
 					BPM_CNT = BPM_CNT/10;	
 					original_tempo[T_ID-1] = BPM_CNT;
 					crsr+= 28;	
@@ -1928,7 +1929,17 @@ void PREPARE_LOAD_TRACK(uint8_t dk, uint16_t TRACK_NUMBER, uint16_t TRACK_IN_PLA
 			SET_CUE(dk, CUE_ADR[dk]);						//AUTO CUE set	
 			}	
 		DrawMinuteMarkers(dk);
-		DrawKey(dk, key_id[track_play_now[dk]-1], dk);	
+			
+		if(check_key_matches(key_id[track_play_now[dkA]-1], key_id[track_play_now[dkB]-1])==1)
+			{
+			DrawKey(dkA, key_id[track_play_now[dkA]-1], 1);			
+			DrawKey(dkB, key_id[track_play_now[dkB]-1], 1);		
+			}	
+		else
+			{
+			DrawKey(dkA, key_id[track_play_now[dkA]-1], 0);			
+			DrawKey(dkB, key_id[track_play_now[dkB]-1], 0);					
+			}			
 			
 		for(i=0;i<8;i++)
 			{	
@@ -2056,5 +2067,33 @@ uint16_t FindCurrBar(uint8_t dk, uint32_t pos)
 	return u;	
 	};
 	
-															
+///////////////////////////////////////////		
+//
+//	check for key matches in: 1..24
+//	0 - the keys do not match, 1 - the keys match
+//			
+uint8_t check_key_matches(uint8_t mst, uint8_t snc)
+	{		
+	if(mst>25 || mst==0)
+		{
+		return 0;		
+		}	
+	if(snc>25 || snc==0)
+		{
+		return 0;		
+		}
+	mst = CAMELOT[KEYSmatchtable[mst-1]];
+	snc = CAMELOT[KEYSmatchtable[snc-1]];
+	if(VALIDKEY[mst][0]==snc || VALIDKEY[mst][1]==snc || VALIDKEY[mst][2]==snc || VALIDKEY[mst][3]==snc)
+		{
+		return 1;		
+		}
+	else
+		{
+		return 0;	
+		}
+	};
+	
+
+	
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

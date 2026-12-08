@@ -111,14 +111,22 @@
 				HAL_Delay(1000);
 				UART_TX(&huart7, U_TX_DATA, 2, 5);						
 				}
+			else if(pm_urx_buf[1]==0xFE)			//button pressed
+				{	
+				
+				}
+			else if(pm_urx_buf[1]==0xFD)			//button unpressed
+				{	
+				
+				}			
+			else if((pm_urx_buf[1]>0x80) && (pm_urx_buf[1]<0xFC))			//firmware version
+				{	
+				pm_fw_ver = pm_urx_buf[1]&0x7F;
+				}	
 			}	
-		else
-			{
-			//firmware	
-			}			
 //		sprintf((char*)&U_TX_DATA[0], "PM: ");
-//		sprintf((char*)&U_TX_DATA[4], "%04lu\n\r", pm_urx_buf[1]);	
-//		UART_TX(&huart4, U_TX_DATA, 10, 5);		
+//		sprintf((char*)&U_TX_DATA[4], "%03lu\n\r", pm_urx_buf[1]);	
+//		UART_TX(&huart4, U_TX_DATA, 9, 5);
 		pm_new_data = 0;		
 		};
 

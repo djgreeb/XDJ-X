@@ -68,6 +68,10 @@ typedef enum
 #define LOOP_INACTIVELP_COLOR 	((uint16_t)0xB9CE)
 #define LCD_COLOR_SLIP 					((uint16_t)0xFFA0)
 
+////////////////////////////KEY color///////////////////////
+#define LCD_COLOR_KEY 						((uint16_t)0x977F)
+#define LCD_COLOR_KEYLOW 					((uint16_t)0x92B8)
+
 ////////////////////////////BATT colors///////////////////////
 #define BATT_GRAYR 							((uint16_t)0xD6B5) //66%
 #define BATT_GRAYL 							((uint16_t)0xE318) //75%

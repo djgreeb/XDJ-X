@@ -11,7 +11,7 @@
 
 	if(mxr_new_data)									////////////////////////usart data descriptor-handler
 		{
-		if((mxr_urx_buf[0]==0x97) && (UT_SET[9]==1))
+		if((mxr_urx_buf[0]==0x97) && (UT_SET[9]==1))		//on air status
 			{
 			if(prev_inair[dkA]!=mxr_urx_buf[1])
 				{
@@ -83,11 +83,21 @@
 				SET_JOG_COLOR(dkB, jog_work_color[dkB]);
 				}				
 			}
+		else if(mxr_urx_buf[0]==0x91)		//firmware version
+			{		
+			mxr_fw_ver = 256*mxr_urx_buf[1] + mxr_urx_buf[2];	
+			}	
+		else if(mxr_urx_buf[0]==0x92)		//debug
+			{		
+			#if defined(DEBUG_UART_EN)		
+			sprintf((char*)U_TX_DATA, "mxr: %05lu\n\r", 256*mxr_urx_buf[1] + mxr_urx_buf[2]);	
+			UART_TX(&huart4, U_TX_DATA, 12, 2);	
+			#endif
+			}	
 		mxr_new_data = 0;		
 		};
 
 	
-		
 	
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
